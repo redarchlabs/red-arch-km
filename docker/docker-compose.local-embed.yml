@@ -1,0 +1,48 @@
+# Compose override: point brain-api's EMBEDDINGS at the local nomic server, and nothing else.
+#
+# The narrow sibling of docker-compose.local-llm.yml. That file moves the whole brain local —
+# chat, summariser and reranker as well as the embedder — and is right when you are running the
+# full local stack. This one is for the common case it does not cover: **an org whose chat is
+# deliberately hosted, whose vectors are deliberately local.**
+#
+# That combination is not a halfway house, it is the normal shape of a KM2 deployment here. The
+# embedder is a MIGRATION (vectors are stored at a fixed width — nomic 768 vs OpenAI 1536 — so
+# changing it invalidates every collection), while the chat model is a per-org preference that
+# can be switched per request. Those two decisions have completely different costs, so binding
+# them together in one override means you cannot honour the cheap one without paying the
+# expensive one: using hosted chat forced hosted embeddings, which silently broke retrieval for
+# every org already indexed at 768.
+#
+# THE FAILURE THIS EXISTS TO PREVENT, because it is quiet and cost an afternoon: with no
+# EMBEDDING_BASE_URL set, brain-api falls through to api.openai.com and embeds queries with
+# text-embedding-3-small at 1536. Ingest succeeded long ago at 768, so the collection is fine and
+# the documents are fine — but every search dies inside Qdrant with "Wrong input: Vector
+# dimension error: expected dim: 768, got 1536", which surfaces in the UI as nothing more
+# specific than "Retrieval failed". Nothing in the chat path looks wrong, because chat is
+# genuinely working; only retrieval is broken.
+#
+# Deliberately does NOT set OPENAI_BASE_URL. Leaving it unset keeps chat on hosted OpenAI, which
+# is the point — and setting it to a local chat server that is not running would be worse than
+# unset, since OPENAI_MODEL_ROUTES is empty here and every model would resolve to a dead port.
+#
+# Deliberately does NOT set RERANK_BASE_URL either: the reranker is a separate server on 8096
+# and an override pointing at a dead port would degrade ranking rather than fail, which is the
+# hardest kind of fault to notice. Empty = dense order, which is honest.
+#
+# Usage:
+#   docker compose -f docker/docker-compose.yml -f docker/docker-compose.local-embed.yml \
+#     up -d --force-recreate brain-api
+#
+# Requires the embedding server up and bound to 0.0.0.0 (not 127.0.0.1 — a container cannot
+# reach the host's loopback):
+#   ./run-local-llm-stack.sh start embed
+services:
+  brain-api:
+    environment:
+      # 172.22.0.1 is the km2_network gateway = the docker host, where the model server runs.
+      # Confirm with: docker network inspect km2_network -f '{{(index .IPAM.Config 0).Gateway}}'
+      EMBEDDING_BASE_URL: http://${LOCAL_LLM_GATEWAY:-172.22.0.1}:${LOCAL_EMBED_PORT:-8098}/v1
+      OPENAI_EMBEDDING_MODEL: ${LOCAL_EMBED_MODEL:-nomic-embed-text-v1.5}
+      # The width of every existing Qdrant collection and the Neo4j entity_embedding index.
+      # Changing this is a migration — drop both stores and re-ingest — never a toggle.
+      EMBEDDING_DIMENSION: ${LOCAL_EMBED_DIM:-768}
