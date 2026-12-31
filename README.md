@@ -144,3 +144,16 @@ red-arch-km-2/
 ├── docs/               # Documentation (see index above)
 └── docker/             # Docker Compose + Dockerfiles
 ```
+
+## Who Builds It
+
+KM2 is designed, built, and maintained by **Jeremy Blair**, founder of
+[Red Arch Labs LLC](https://redarchlabs.com). It grew out of a need for one
+self-hosted place where an organization's documents, structured data, automation, and
+AI agents live together under a single permission model, without handing that data to
+a vendor. It is released as open source under the Apache-2.0 license so that any
+organization can run it, extend it, and own what it builds on top of it.
+
+Questions, ideas, and bug reports are welcome in
+[GitHub Issues](https://github.com/redarchlabs/red-arch-km/issues). See
+[CONTRIBUTING.md](CONTRIBUTING.md) if you would like to help.
