@@ -648,7 +648,7 @@ port — `make go-migrate` (`services/api-go/migrations/`). See
 
 ## 11. Go Migration Status
 
-A parallel Go rewrite (`go.work`, Go 1.25) is a partial, well-tested port of the
+A parallel Go rewrite (`go.work`, Go 1.26) is a partial, well-tested port of the
 CRUD/ingest core, **not yet authoritative**:
 
 - **Wired only** into `docker/docker-compose.go.yml` (`make dev-go`); absent from
