@@ -13,7 +13,7 @@ const slug = z
   .max(63)
   .describe("URL-safe slug");
 const formConfig = z
-  .record(z.any())
+  .record(z.string(), z.any())
   .describe("Element-tree config: {version:int, elements:[...]} (recursive; passed through as JSON)");
 
 export function registerFormTools(server: McpServer, ctx: AppContext): void {
@@ -121,8 +121,8 @@ export function registerFormTools(server: McpServer, ctx: AppContext): void {
     inputSchema: {
       form_id: uuid,
       record_id: uuid.describe("The record being written"),
-      values: z.record(z.any()).optional(),
-      related: z.record(z.any()).optional(),
+      values: z.record(z.string(), z.any()).optional(),
+      related: z.record(z.string(), z.any()).optional(),
     },
     handler: async ({ form_id, record_id, values, related }) => {
       await ctx.api.post(`/forms/${form_id}/submit`, {

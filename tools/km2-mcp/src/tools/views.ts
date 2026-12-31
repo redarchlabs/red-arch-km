@@ -7,7 +7,7 @@ import { z } from "zod";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { type AppContext, defineTool, pruneUndefined, uuid } from "./util.js";
 
-const formConfig = z.record(z.any()).describe("Element-tree config {version, elements} (passed through as JSON)");
+const formConfig = z.record(z.string(), z.any()).describe("Element-tree config {version, elements} (passed through as JSON)");
 
 export function registerViewTools(server: McpServer, ctx: AppContext): void {
   defineTool(server, {

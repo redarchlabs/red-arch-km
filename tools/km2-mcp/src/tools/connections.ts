@@ -33,7 +33,7 @@ export function registerConnectionTools(server: McpServer, ctx: AppContext): voi
         .max(4096)
         .optional()
         .describe("Credential value (bearer token / api key / basic 'user:pass'). Write-only."),
-      config: z.record(z.any()).optional().describe("Arbitrary extra config (e.g. header name for api_key)"),
+      config: z.record(z.string(), z.any()).optional().describe("Arbitrary extra config (e.g. header name for api_key)"),
     },
     handler: (args) => ctx.api.post("/workflows/connections", { body: pruneUndefined(args) }),
   });
@@ -50,7 +50,7 @@ export function registerConnectionTools(server: McpServer, ctx: AppContext): voi
       base_url: z.string().max(500).optional(),
       auth_type: authType.optional(),
       secret: z.string().max(4096).optional().describe("New credential value; omit to keep the current one."),
-      config: z.record(z.any()).optional(),
+      config: z.record(z.string(), z.any()).optional(),
     },
     handler: ({ connection_id, ...rest }) =>
       ctx.api.patch(`/workflows/connections/${connection_id}`, { body: pruneUndefined(rest) }),
