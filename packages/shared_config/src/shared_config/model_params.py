@@ -1,6 +1,6 @@
 """Chat-completion params that OpenAI's reasoning models spell differently.
 
-The gpt-5 family and the o-series reject two things every other chat model takes:
+The gpt-5 and gpt-6 families and the o-series reject two things every other chat model takes:
 
 * ``max_tokens`` — 400s with *"Use 'max_completion_tokens' instead"*.
 * any ``temperature`` but their own default — 400s with *"Only the default (1)
@@ -32,7 +32,7 @@ _KNOWN_PREFIXES = frozenset({"anthropic", "openai", "gemini"})
 # gpt-5-chat-* is the family's non-reasoning sibling and takes the ordinary
 # params, so it has to be excluded before the "gpt-5" prefix matches it.
 _NON_REASONING_PREFIXES = ("gpt-5-chat",)
-_REASONING_PREFIXES = ("gpt-5", "o1", "o3", "o4")
+_REASONING_PREFIXES = ("gpt-5", "gpt-6", "o1", "o3", "o4")
 
 
 def bare_model(model: str) -> str:

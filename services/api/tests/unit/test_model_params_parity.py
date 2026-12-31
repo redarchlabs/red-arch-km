@@ -31,6 +31,8 @@ MODELS = (
     "gpt-5.6-luna",
     "gpt-5.6-sol",
     "gpt-5.6-terra",
+    "gpt-6-luna",
+    "openai/gpt-6-luna",
     "gpt-5-chat-latest",
     "o1",
     "o3",

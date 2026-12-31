@@ -99,7 +99,7 @@ def _snippet(text: str, max_chars: int = _SNIPPET_MAX_CHARS) -> str:
 # to get one. It was 1, which a reasoning model can never satisfy: its hidden
 # reasoning tokens are billed against max_completion_tokens too, so the call comes
 # back "Could not finish the message because max_tokens ... was reached" having
-# produced nothing. 24 is enough for a greeting on gpt-5.6 (checked live) and is a
+# produced nothing. 24 is enough for a greeting on gpt-5.6 and gpt-6 (checked live) and is a
 # rounding error either way — this runs once per process.
 _WARMUP_MAX_TOKENS = 24
 
