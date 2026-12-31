@@ -3,9 +3,10 @@ import path from "path";
 
 export default defineConfig({
   // Use the automatic JSX runtime (matches Next.js) so component tests don't
-  // need React in scope.
-  esbuild: {
-    jsx: "automatic",
+  // need React in scope. Vite 8 transforms with oxc (the `esbuild` option is
+  // ignored) and otherwise inherits tsconfig's `jsx: preserve` from Next.
+  oxc: {
+    jsx: { runtime: "automatic" },
   },
   test: {
     environment: "jsdom",
