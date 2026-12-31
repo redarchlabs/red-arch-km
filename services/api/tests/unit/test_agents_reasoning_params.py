@@ -22,6 +22,7 @@ from api.services.agents.llm.reasoning import (
     DEFAULT_EFFORT,
     is_reasoning_model,
     reasoning_effort_for,
+    reasoning_kwargs,
     temperature_for,
 )
 
@@ -76,6 +77,24 @@ class TestReasoningEffort:
         assert reasoning_effort_for("gpt-5.6-luna", "minimal") == "low"
         assert reasoning_effort_for("openai/gpt-5.6-terra", "minimal") == "low"
         assert reasoning_effort_for("gpt-5.6-sol", "high") == "high"
+
+    def test_the_6_family_reasons_and_has_no_minimal_tier(self) -> None:
+        # Checked live: gpt-6-luna refuses temperature, max_tokens and "minimal".
+        assert is_reasoning_model("openai/gpt-6-luna")
+        assert reasoning_effort_for("gpt-6-luna", "minimal") == "low"
+        assert reasoning_effort_for("gpt-6-luna") == DEFAULT_EFFORT
+
+    @pytest.mark.parametrize("model", ["gpt-5.6-luna", "openai/gpt-6-luna"])
+    def test_tools_on_chat_completions_switch_reasoning_off(self, model: str) -> None:
+        # Checked live: chat completions 400 "Function tools with reasoning_effort are
+        # not supported" for these unless the effort is "none" — any tier, or none sent.
+        assert reasoning_effort_for(model, "high", tools=True) == "none"
+        assert reasoning_kwargs(model, tools=True) == {"reasoning_effort": "none"}
+
+    def test_tools_leave_the_older_families_effort_alone(self) -> None:
+        assert reasoning_effort_for("gpt-5-mini", "high", tools=True) == "high"
+        assert reasoning_effort_for("o3-mini", tools=True) == DEFAULT_EFFORT
+        assert reasoning_effort_for("anthropic/claude-sonnet-5", tools=True) is None
 
     def test_the_5_6_family_still_reasons_by_default(self) -> None:
         assert is_reasoning_model("gpt-5.6-luna")
@@ -232,3 +251,59 @@ class TestProviderSendsTheRightParams:
 
         assert captured["reasoning_effort"] == DEFAULT_EFFORT
         assert "temperature" not in captured
+
+
+class TestGpt6GoesThroughTheResponsesBridge:
+    """LiteLLM has no OpenAI entry for the 6 family yet, so on chat completions it
+    refuses ``reasoning_effort`` client-side, and the API itself refuses
+    ``max_tokens`` and an effort alongside tools. Its Responses bridge maps all
+    three (checked live against gpt-6-luna, streaming and not)."""
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("model", ["openai/gpt-6-luna", "gpt-6-luna"])
+    async def test_an_agent_turn_is_bridged_with_its_effort(self, captured, model: str) -> None:
+        stream = LLMProvider().stream(
+            model=model,
+            messages=[{"role": "user", "content": "go"}],
+            tools=[{"type": "function", "function": {"name": "search", "parameters": {}}}],
+            temperature=0.2,
+            reasoning_effort="high",
+        )
+        [_ async for _ in stream]
+
+        assert captured["model"] == "openai/responses/gpt-6-luna"
+        assert captured["reasoning_effort"] == "high"
+        assert captured["allowed_openai_params"] == ["reasoning_effort"]
+        assert "temperature" not in captured
+
+    @pytest.mark.asyncio
+    async def test_a_single_shot_completion_is_bridged_too(self, captured) -> None:
+        await LLMProvider().complete(model="openai/gpt-6-luna", messages=[{"role": "user", "content": "go"}])
+
+        assert captured["model"] == "openai/responses/gpt-6-luna"
+        assert captured["reasoning_effort"] == DEFAULT_EFFORT
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("model", ["openai/gpt-5.6-luna", "anthropic/claude-sonnet-5", "openai/qwen3-30b"])
+    async def test_other_models_keep_their_id(self, captured, model: str) -> None:
+        stream = LLMProvider().stream(model=model, messages=[{"role": "user", "content": "go"}])
+        [_ async for _ in stream]
+
+        assert captured["model"] == model
+        assert "allowed_openai_params" not in captured
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize(
+        ("api_base", "expected"),
+        [
+            ("https://api.openai.com/v1", "openai/responses/gpt-6-luna"),
+            ("http://127.0.0.1:8099/v1", "openai/gpt-6-luna"),
+        ],
+    )
+    async def test_only_openai_itself_is_bridged(self, captured, api_base: str, expected: str) -> None:
+        # A gpt-6 id routed to a local OpenAI-shaped server has no /v1/responses there.
+        provider = LLMProvider(default_params={"api_base": api_base})
+        [_ async for _ in provider.stream(model="openai/gpt-6-luna", messages=[{"role": "user", "content": "go"}])]
+
+        assert captured["model"] == expected
+        assert captured["api_base"] == api_base

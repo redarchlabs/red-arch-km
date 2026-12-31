@@ -1790,7 +1790,7 @@ class AgentService:
                 response = await self._client.chat.completions.create(
                     model=self._model,
                     messages=messages,
-                    **reasoning_kwargs(self._model),
+                    **reasoning_kwargs(self._model, tools=True),
                     tools=TOOLS,
                     tool_choice="auto",
                 )
@@ -1843,7 +1843,7 @@ class AgentService:
                 wrap_up = await self._client.chat.completions.create(
                     model=self._model,
                     messages=messages,
-                    **reasoning_kwargs(self._model),
+                    **reasoning_kwargs(self._model, tools=True),
                     tools=TOOLS,
                     tool_choice="none",
                 )

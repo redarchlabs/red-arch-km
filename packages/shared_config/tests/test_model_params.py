@@ -21,7 +21,18 @@ from shared_config.model_params import (
     token_limit_kwargs,
 )
 
-REASONING = ("gpt-5", "gpt-5-mini", "gpt-5-nano", "gpt-5.6-luna", "gpt-5.6-sol", "o1", "o3", "o4-mini")
+REASONING = (
+    "gpt-5",
+    "gpt-5-mini",
+    "gpt-5-nano",
+    "gpt-5.6-luna",
+    "gpt-5.6-sol",
+    "gpt-6-luna",
+    "openai/gpt-6-luna",
+    "o1",
+    "o3",
+    "o4-mini",
+)
 ORDINARY = ("gpt-4.1-mini", "gpt-4o", "qwen3-30b", "qwen3-4b-fast", "claude-opus-4", "gpt-5-chat-latest")
 
 

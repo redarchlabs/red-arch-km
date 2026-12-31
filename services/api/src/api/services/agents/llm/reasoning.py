@@ -1,6 +1,6 @@
 """Call params that only OpenAI's reasoning models take — and only they.
 
-A reasoning model (the gpt-5 family, the o-series) thinks in hidden tokens before
+A reasoning model (the gpt-5 and gpt-6 families, the o-series) thinks in hidden tokens before
 it answers, and those tokens are billed as output. Absent ``reasoning_effort`` the
 API picks *medium*, which on a tool-calling loop is a cost paid on every step of
 every run — the difference between a small model being cheap and it quietly not
@@ -31,7 +31,7 @@ DEFAULT_EFFORT = "low"
 # gpt-5-chat-* is the non-reasoning sibling of the family and rejects the param,
 # so it has to be excluded before the "gpt-5" prefix matches it.
 _NON_REASONING_PREFIXES = ("gpt-5-chat",)
-_REASONING_PREFIXES = ("gpt-5", "o1", "o3", "o4")
+_REASONING_PREFIXES = ("gpt-5", "gpt-6", "o1", "o3", "o4")
 
 # The o-series predates the "minimal" tier and 400s on it; "low" is its floor.
 _O_SERIES_PREFIXES = ("o1", "o3", "o4")
@@ -41,17 +41,22 @@ _O_SERIES_PREFIXES = ("o1", "o3", "o4")
 # floor. 5.6 matches the "gpt-5" prefix above, so it is already treated as a
 # reasoning model; the floor is the only thing special about it.
 #
-# Checked against the live API rather than taken on report, because a widely
-# repeated claim says 5.6 additionally refuses an effort tier and function tools
-# in the same chat-completions call. It does not: low/medium/high/xhigh each
-# return tool calls normally with a tools array present. Do not add a tools-aware
-# downgrade on the strength of that claim — it would spend the reasoning quality
-# 5.6 was chosen for to dodge a 400 the API does not raise.
+# The 6 family (luna, astra, 6.1 sol) is the same shape: a reasoning model with
+# "low" as its floor, checked live against gpt-6-luna.
 #
-# The tiers 5.6 adds beyond EFFORTS ("none", "xhigh") are accepted by the API but
+# The tiers these add beyond EFFORTS ("none", "xhigh") are accepted by the API but
 # deliberately not offered: EFFORTS is shared with the 5-series and the o-series,
 # which reject them.
-_GPT_56_PREFIXES = ("gpt-5.6",)
+_NO_MINIMAL_PREFIXES = ("gpt-5.6", "gpt-6")
+
+# Both families also refuse an effort tier and function tools in the same
+# /v1/chat/completions call: "Function tools with reasoning_effort are not
+# supported ... use /v1/responses or set reasoning_effort to 'none'" (checked live,
+# 2026-10-06, for gpt-5.6-luna and gpt-6-luna — sending no effort fails the same
+# way). The LiteLLM path avoids this by going through the Responses API (see
+# ``provider._litellm_route``); a caller that sends tools to chat completions
+# directly passes ``tools=True`` and gets "none".
+_NO_EFFORT_WITH_TOOLS_PREFIXES = ("gpt-5.6", "gpt-6")
 
 
 def is_reasoning_model(model: str) -> bool:
@@ -62,20 +67,23 @@ def is_reasoning_model(model: str) -> bool:
     return name.startswith(_REASONING_PREFIXES)
 
 
-def reasoning_effort_for(model: str, requested: str | None = None) -> str | None:
+def reasoning_effort_for(model: str, requested: str | None = None, *, tools: bool = False) -> str | None:
     """The ``reasoning_effort`` to send for ``model``, or ``None`` to send none.
 
     ``requested`` is whatever the agent row carries, which is free-form JSON: an
     unusable value falls back to :data:`DEFAULT_EFFORT` rather than failing the
-    run, since a typo in config should not take an agent offline.
+    run, since a typo in config should not take an agent offline. ``tools`` says
+    the call sends function tools to /v1/chat/completions.
     """
     if not is_reasoning_model(model):
         return None
+    name = bare_model(model).lower()
+    if tools and name.startswith(_NO_EFFORT_WITH_TOOLS_PREFIXES):
+        return "none"
     effort = requested if requested in EFFORTS else DEFAULT_EFFORT
     if effort != "minimal":
         return effort
-    name = bare_model(model).lower()
-    if name.startswith(_O_SERIES_PREFIXES) or name.startswith(_GPT_56_PREFIXES):
+    if name.startswith(_O_SERIES_PREFIXES) or name.startswith(_NO_MINIMAL_PREFIXES):
         return "low"
     return effort
 
@@ -85,7 +93,7 @@ def temperature_for(model: str, requested: float | None) -> float | None:
     return None if is_reasoning_model(model) else requested
 
 
-def reasoning_kwargs(model: str, requested: str | None = None) -> dict[str, str]:
+def reasoning_kwargs(model: str, requested: str | None = None, *, tools: bool = False) -> dict[str, str]:
     """``{"reasoning_effort": tier}``, or ``{}`` — spreadable into a raw SDK call.
 
     The chat, RAG and workflow paths call the OpenAI SDK directly rather than
@@ -93,5 +101,5 @@ def reasoning_kwargs(model: str, requested: str | None = None) -> dict[str, str]
     whatever model an org is pinned to. They share these rules so that pinning an
     org to gpt-5-mini does not quietly buy every one of them medium effort.
     """
-    effort = reasoning_effort_for(model, requested)
+    effort = reasoning_effort_for(model, requested, tools=tools)
     return {"reasoning_effort": effort} if effort else {}

@@ -59,10 +59,11 @@ PROVIDERS: tuple[ProviderDef, ...] = (
         "openai",
         "OpenAI (GPT)",
         (
-            # The 5.6 family leads: Luna is both cheaper and stronger on the
-            # agentic benchmarks than the 5-series mini it replaces, so it is the
-            # default an operator should land on. Sol and Terra are its larger
-            # siblings, listed for the rare order that warrants the spend.
+            # GPT-6 Luna leads: it is the platform default (OPENAI_CHAT_MODEL) and
+            # the model an operator should land on. The 5.6 family follows; Sol and
+            # Terra are its larger siblings, listed for the rare order that
+            # warrants the spend.
+            ModelDef("gpt-6-luna", "GPT-6 Luna", vision=True),
             ModelDef("gpt-5.6-luna", "GPT-5.6 Luna", vision=True),
             ModelDef("gpt-5.6-terra", "GPT-5.6 Terra", vision=True),
             ModelDef("gpt-5.6-sol", "GPT-5.6 Sol", vision=True),

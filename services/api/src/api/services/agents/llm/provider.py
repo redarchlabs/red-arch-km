@@ -22,9 +22,10 @@ import logging
 from collections.abc import AsyncIterator
 from dataclasses import dataclass, field
 from typing import Any
+from urllib.parse import urlparse
 
 from api.services.agents.llm.caching import with_cache_breakpoints
-from api.services.agents.llm.catalog import provider_for_model
+from api.services.agents.llm.catalog import bare_model, provider_for_model
 from api.services.agents.llm.reasoning import reasoning_effort_for, temperature_for
 
 logger = logging.getLogger(__name__)
@@ -223,6 +224,25 @@ def _model_params(model: str, temperature: float | None, reasoning_effort: str |
     return params
 
 
+# OpenAI families LiteLLM does not know yet. On chat completions it refuses their
+# ``reasoning_effort`` client-side, and the API refuses ``max_tokens`` and an effort
+# alongside tools; LiteLLM's Responses bridge maps all three. It already takes that
+# route on its own for the 5.6 family, which it does know. Only OpenAI itself serves
+# /v1/responses, so an id routed to another server (OPENAI_MODEL_ROUTES) is left alone.
+_RESPONSES_BRIDGE_PREFIXES = ("gpt-6",)
+_OPENAI_HOST = "api.openai.com"
+
+
+def _litellm_route(model: str, api_base: str | None = None) -> dict[str, Any]:
+    """The ``model`` kwarg for LiteLLM, plus whatever that route needs."""
+    name = bare_model(model)
+    if provider_for_model(model) != "openai" or not name.lower().startswith(_RESPONSES_BRIDGE_PREFIXES):
+        return {"model": model}
+    if api_base and urlparse(api_base).hostname != _OPENAI_HOST:
+        return {"model": model}
+    return {"model": f"openai/responses/{name}", "allowed_openai_params": ["reasoning_effort"]}
+
+
 def _litellm() -> Any:
     """Import LiteLLM lazily. Patched in unit tests to avoid the real dependency."""
     import litellm  # noqa: PLC0415 - deliberately lazy
@@ -292,7 +312,7 @@ class LLMProvider:
         # Anthropic-only, no-op elsewhere or when the prefix is too small to cache.
         messages = with_cache_breakpoints(messages, tools, model)
         kwargs: dict[str, Any] = {
-            "model": model,
+            **_litellm_route(model, self.default_params.get("api_base")),
             "messages": messages,
             "stream": True,
             "stream_options": {"include_usage": True},
@@ -371,7 +391,7 @@ class LLMProvider:
         which does not stream tool deltas the way :meth:`stream` does.
         """
         kwargs: dict[str, Any] = {
-            "model": model,
+            **_litellm_route(model, self.default_params.get("api_base")),
             "messages": with_cache_breakpoints(messages, tools, model),
             "timeout": self.timeout,
             **self.default_params,
