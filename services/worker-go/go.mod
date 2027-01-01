@@ -3,7 +3,7 @@ module github.com/redarchlabs/red-arch-km-2/services/worker-go
 go 1.26.0
 
 require (
-	github.com/go-chi/chi/v5 v5.3.0
+	github.com/go-chi/chi/v5 v5.5.0
 	github.com/hibiken/asynq v0.26.0
 	github.com/redarchlabs/red-arch-km-2/packages/shared v0.0.0
 )

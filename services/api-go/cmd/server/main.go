@@ -15,6 +15,7 @@ import (
 	chimiddleware "github.com/go-chi/chi/v5/middleware"
 	"github.com/go-chi/cors"
 
+	"github.com/redarchlabs/red-arch-km-2/packages/shared/httputil"
 	"github.com/redarchlabs/red-arch-km-2/packages/shared/logging"
 	"github.com/redarchlabs/red-arch-km-2/packages/shared/telemetry"
 	"github.com/redarchlabs/red-arch-km-2/services/api-go/internal/client"
@@ -95,9 +96,17 @@ func run() error {
 	// Setup router
 	r := chi.NewRouter()
 
-	// Global middleware
+	// Global middleware. ClientIP resolves the client IP into the request
+	// context (read it with chimiddleware.GetClientIP; Logger does), trusting
+	// X-Forwarded-For only from cfg.TrustedProxyCIDRs. It must run before
+	// Logger. It replaces the deprecated chimiddleware.RealIP, which took the
+	// IP from client-settable headers with no trust check.
+	clientIP, err := httputil.ClientIP(cfg.TrustedProxyCIDRs)
+	if err != nil {
+		return fmt.Errorf("client IP middleware: %w", err)
+	}
 	r.Use(chimiddleware.RequestID)
-	r.Use(chimiddleware.RealIP)
+	r.Use(clientIP)
 	r.Use(chimiddleware.Logger)
 	r.Use(chimiddleware.Recoverer)
 	r.Use(chimiddleware.Timeout(30 * time.Second))
