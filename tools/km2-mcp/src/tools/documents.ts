@@ -8,7 +8,7 @@ import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { type AppContext, defineTool, paginationShape, pruneUndefined, uuid } from "./util.js";
 
 const permConfig = z
-  .array(z.record(z.any()))
+  .array(z.record(z.string(), z.any()))
   .describe("List of permission-rule objects (opaque; recomputes masks when set)");
 
 export function registerDocumentTools(server: McpServer, ctx: AppContext): void {
@@ -44,7 +44,7 @@ export function registerDocumentTools(server: McpServer, ctx: AppContext): void 
       text: z.string().optional().describe("Document body (markdown/plain text)"),
       folder_id: uuid.optional(),
       tag_ids: z.array(uuid).optional(),
-      metadata: z.record(z.any()).optional(),
+      metadata: z.record(z.string(), z.any()).optional(),
       use_knowledge_graph: z.boolean().optional(),
       document_key: z
         .string()
@@ -73,7 +73,7 @@ export function registerDocumentTools(server: McpServer, ctx: AppContext): void 
       description: z.string().optional(),
       folder_id: uuid.nullable().optional(),
       tag_ids: z.array(uuid).optional(),
-      metadata: z.record(z.any()).optional(),
+      metadata: z.record(z.string(), z.any()).optional(),
       viewer_permissions_config: permConfig.optional(),
       contributor_permissions_config: permConfig.optional(),
     },
