@@ -21,12 +21,16 @@ pytestmark = pytest.mark.unit
 class _Redis:
     def __init__(self, *, fail: bool = False) -> None:
         self.published: list[tuple[str, dict]] = []
+        # Set on every publish, so a test waiting on the flush timer can wait for
+        # the publish itself instead of guessing how long a loaded runner takes.
+        self.got_publish = asyncio.Event()
         self._fail = fail
 
     async def publish(self, channel: str, payload: str) -> None:
         if self._fail:
             raise RuntimeError("redis is down")
         self.published.append((channel, json.loads(payload)))
+        self.got_publish.set()
 
 
 ORG = uuid.uuid4()
@@ -137,6 +141,10 @@ class TestPublishing:
         pub = _publisher(redis)
 
         await pub.publish({"type": "delta", "content": "tick"})
-        await asyncio.sleep(activity.DELTA_FLUSH_SECONDS * 3)
+        assert redis.published == []  # buffered, not sent per token
 
-        assert any(p["type"] == "delta" for _, p in redis.published)
+        # No close(): only the timer can flush it. The deadline is generous so a
+        # loaded CI runner is not mistaken for a timer that never fires.
+        await asyncio.wait_for(redis.got_publish.wait(), timeout=2.0)
+
+        assert any(p["type"] == "delta" and p["content"] == "tick" for _, p in redis.published)
