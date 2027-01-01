@@ -17,6 +17,7 @@ import logging
 from typing import Any, TypedDict
 
 from openai import OpenAI
+from shared_config.model_params import completion_kwargs
 
 from brain_sdk.embedding.openai_provider import _clean_base_url
 
@@ -85,8 +86,7 @@ class ChunkSummarizer:
                 {"role": "system", "content": _SUMMARIZE_PROMPT},
                 {"role": "user", "content": chunk_text},
             ],
-            max_tokens=self._chunk_max,
-            temperature=0.3,
+            **completion_kwargs(self._model, max_tokens=self._chunk_max, temperature=0.3),
         )
         return response.choices[0].message.content or ""
 
@@ -179,8 +179,7 @@ class ChunkSummarizer:
                     {"role": "system", "content": _GROUP_SUMMARY_PROMPT},
                     {"role": "user", "content": combined},
                 ],
-                max_tokens=self._group_max,
-                temperature=0.3,
+                **completion_kwargs(self._model, max_tokens=self._group_max, temperature=0.3),
             )
             return response.choices[0].message.content or ""
         except Exception as e:

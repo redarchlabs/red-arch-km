@@ -7,6 +7,7 @@ import logging
 import re
 
 from openai import OpenAI
+from shared_config.model_params import completion_kwargs
 
 from brain_sdk.embedding.openai_provider import _clean_base_url
 
@@ -47,8 +48,7 @@ class TripletExtractor:
                 {"role": "system", "content": _EXTRACTION_PROMPT},
                 {"role": "user", "content": text},
             ],
-            max_tokens=1000,
-            temperature=0.1,
+            **completion_kwargs(self._model, max_tokens=1000, temperature=0.1),
         )
 
         raw = response.choices[0].message.content or "[]"
