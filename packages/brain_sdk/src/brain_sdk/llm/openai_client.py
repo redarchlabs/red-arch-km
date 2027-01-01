@@ -6,6 +6,7 @@ from typing import cast
 
 from openai import OpenAI
 from openai.types.chat import ChatCompletionMessageParam
+from shared_config.model_params import completion_kwargs
 
 from brain_sdk.llm.protocol import LLMMessage, as_provider_messages
 
@@ -30,19 +31,20 @@ class OpenAILLMClient:
         json_object: bool = False,
     ) -> str:
         payload = cast("list[ChatCompletionMessageParam]", as_provider_messages(messages))
+        # Each model's dialect: reasoning models (gpt-5/5.6/6, o-series) refuse max_tokens and a
+        # temperature, and want an effort (shared_config.model_params).
+        params = completion_kwargs(self._model, max_tokens=max_tokens, temperature=temperature)
         if json_object:
             response = self._client.chat.completions.create(
                 model=self._model,
                 messages=payload,
-                temperature=temperature,
-                max_tokens=max_tokens,
                 response_format={"type": "json_object"},
+                **params,
             )
         else:
             response = self._client.chat.completions.create(
                 model=self._model,
                 messages=payload,
-                temperature=temperature,
-                max_tokens=max_tokens,
+                **params,
             )
         return response.choices[0].message.content or ""

@@ -105,3 +105,28 @@ def test_the_exact_call_that_was_failing() -> None:
     This is the combination that 400d twice and produced a bare "Streaming
     failed" under a fully rendered source list."""
     assert chat_kwargs("gpt-5.6-luna", max_tokens=1000, temperature=0.3) == {"max_completion_tokens": 1000}
+
+
+# --- completion_kwargs: a whole create() call's quirk-sensitive params ------- #
+
+from shared_config.model_params import REASONING_HEADROOM, completion_kwargs  # noqa: E402
+
+
+@pytest.mark.parametrize("model", ["gpt-6-luna", "openai/gpt-6-luna", "gpt-5.6-luna", "gpt-5-mini", "o3"])
+def test_a_reasoning_model_gets_a_completion_cap_with_headroom_and_low_effort(model):
+    """Hidden reasoning tokens count against max_completion_tokens, so a 300-token summary cap
+    with no headroom can come back empty; and absent an effort the API picks medium."""
+    assert completion_kwargs(model, max_tokens=300, temperature=0.3) == {
+        "max_completion_tokens": 300 + REASONING_HEADROOM,
+        "reasoning_effort": "low",
+    }
+
+
+@pytest.mark.parametrize("model", ["gpt-4.1-mini", "gpt-4o", "qwen3-30b", "gpt-5-chat-latest"])
+def test_an_ordinary_model_keeps_its_params(model):
+    assert completion_kwargs(model, max_tokens=300, temperature=0.3) == {"max_tokens": 300, "temperature": 0.3}
+
+
+def test_no_cap_asked_for_sends_none():
+    assert "max_tokens" not in completion_kwargs("gpt-4o", temperature=0.2)
+    assert "max_completion_tokens" not in completion_kwargs("gpt-6-luna", temperature=0.2)

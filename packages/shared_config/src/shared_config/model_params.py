@@ -77,3 +77,23 @@ def chat_kwargs(model: str, *, max_tokens: int | None = None, temperature: float
     if temp is not None:
         kwargs["temperature"] = temp
     return kwargs
+
+
+# Extra output budget for a reasoning model: its hidden reasoning is billed against
+# max_completion_tokens, so a cap sized for the visible answer (a 300-token summary) can be spent
+# entirely on thinking and come back empty. Low effort keeps the thinking short; this keeps it
+# from eating the answer.
+REASONING_HEADROOM = 1024
+
+
+def completion_kwargs(model: str, *, max_tokens: int | None = None, temperature: float | None = None) -> dict[str, Any]:
+    """``chat_kwargs`` for a whole one-shot completion: on a reasoning model the cap also carries
+    ``REASONING_HEADROOM`` and the effort is pinned to ``low`` — every reasoning family accepts
+    it, and absent an effort the API picks medium, a cost paid on every chunk of every ingest."""
+    if not is_reasoning_model(model):
+        return chat_kwargs(model, max_tokens=max_tokens, temperature=temperature)
+    kwargs = chat_kwargs(
+        model, max_tokens=None if max_tokens is None else max_tokens + REASONING_HEADROOM, temperature=temperature
+    )
+    kwargs["reasoning_effort"] = "low"
+    return kwargs
