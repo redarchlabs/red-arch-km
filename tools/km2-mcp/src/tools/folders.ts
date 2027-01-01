@@ -12,7 +12,7 @@ const folderName = z
   .min(1)
   .max(255)
   .refine((v) => !v.includes("."), { message: "Folder name must not contain '.'" });
-const permConfig = z.array(z.record(z.any())).describe("List of permission-rule objects (opaque)");
+const permConfig = z.array(z.record(z.string(), z.any())).describe("List of permission-rule objects (opaque)");
 
 export function registerFolderTools(server: McpServer, ctx: AppContext): void {
   defineTool(server, {

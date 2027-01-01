@@ -30,10 +30,10 @@ import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { type AppContext, defineTool, pruneUndefined, uuid } from "./util.js";
 
 const aggregateQuery = z
-  .record(z.any())
+  .record(z.string(), z.any())
   .describe("AggregateQuery JSON: {group_by, metrics, filters, having, order_by, limit} — see module docs");
 const visualization = z
-  .record(z.any())
+  .record(z.string(), z.any())
   .describe("Visualization JSON: {type, x, series, color_by, stacked, number_format, ...} — see module docs");
 
 export function registerReportTools(server: McpServer, ctx: AppContext): void {
@@ -104,7 +104,7 @@ export function registerReportTools(server: McpServer, ctx: AppContext): void {
       "report's filters) and `limit` support dashboard-style overrides.",
     inputSchema: {
       report_id: uuid,
-      extra_filters: z.array(z.record(z.any())).max(20).optional().describe("FilterSpec JSON list, ANDed onto the report filters"),
+      extra_filters: z.array(z.record(z.string(), z.any())).max(20).optional().describe("FilterSpec JSON list, ANDed onto the report filters"),
       limit: z.number().int().min(1).max(1000).optional(),
     },
     handler: ({ report_id, ...rest }) => {

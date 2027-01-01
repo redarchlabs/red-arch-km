@@ -16,7 +16,7 @@ const runPermission = z
     group_ids: z.array(uuid).default([]),
   })
   .describe("Who may run this workflow");
-const jsonObject = z.record(z.any());
+const jsonObject = z.record(z.string(), z.any());
 
 export function registerWorkflowTools(server: McpServer, ctx: AppContext): void {
   // ---- Workflows CRUD --------------------------------------------------- //

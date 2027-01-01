@@ -210,7 +210,7 @@ export function registerEntityTools(server: McpServer, ctx: AppContext): void {
     title: "Create entity record",
     description:
       "Create a record. `values` is a map of field-slug → value (validated server-side against the entity catalog).",
-    inputSchema: { slug: z.string(), values: z.record(z.any()).describe("field-slug → value") },
+    inputSchema: { slug: z.string(), values: z.record(z.string(), z.any()).describe("field-slug → value") },
     handler: ({ slug, values }) => ctx.api.post(`/entities/${encodeURIComponent(slug)}/records`, { body: values }),
   });
 
@@ -218,7 +218,7 @@ export function registerEntityTools(server: McpServer, ctx: AppContext): void {
     name: "km2_update_record",
     title: "Update entity record",
     description: "Update a record's fields. `values` is a map of field-slug → new value (partial update).",
-    inputSchema: { slug: z.string(), record_id: uuid, values: z.record(z.any()) },
+    inputSchema: { slug: z.string(), record_id: uuid, values: z.record(z.string(), z.any()) },
     handler: ({ slug, record_id, values }) =>
       ctx.api.patch(`/entities/${encodeURIComponent(slug)}/records/${record_id}`, { body: values }),
   });

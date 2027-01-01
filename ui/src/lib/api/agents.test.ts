@@ -24,14 +24,14 @@ import {
   resolveNotification,
 } from "./agents";
 
-let settled: ReturnType<typeof vi.fn>;
+let settled: ReturnType<typeof vi.fn<() => void>>;
 let unsubscribe: () => void;
 
 beforeEach(() => {
   [get, post].forEach((m) => m.mockReset());
   post.mockResolvedValue({ data: { id: "x" } });
   get.mockResolvedValue({ data: [] });
-  settled = vi.fn();
+  settled = vi.fn<() => void>();
   unsubscribe?.();
   unsubscribe = onPendingWorkChanged(settled);
 });

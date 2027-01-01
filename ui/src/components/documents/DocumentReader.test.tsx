@@ -27,7 +27,11 @@ function chunk(order: number): DocumentChunk {
 beforeEach(() => {
   vi.stubGlobal(
     "IntersectionObserver",
-    vi.fn(() => ({ observe: vi.fn(), disconnect: vi.fn(), unobserve: vi.fn() })),
+    // A `function` (not an arrow) so the component can `new` it — Vitest 4
+    // mocks are only constructible when their implementation is.
+    vi.fn(function () {
+      return { observe: vi.fn(), disconnect: vi.fn(), unobserve: vi.fn() };
+    }),
   );
   Element.prototype.scrollIntoView = vi.fn();
   getDocumentContent.mockResolvedValue({
