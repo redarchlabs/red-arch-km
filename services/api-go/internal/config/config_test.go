@@ -3,6 +3,7 @@ package config
 import (
 	"errors"
 	"os"
+	"slices"
 	"testing"
 )
 
@@ -132,5 +133,19 @@ func TestValidate(t *testing.T) {
 				t.Errorf("Validate() error = %v, want %v", err, tc.want)
 			}
 		})
+	}
+}
+
+func TestLoad_TrustedProxyCIDRs(t *testing.T) {
+	t.Setenv("API_TRUSTED_PROXY_CIDRS", "")
+	if got := Load().TrustedProxyCIDRs; len(got) != 0 {
+		t.Errorf("TrustedProxyCIDRs = %v, want none trusted by default", got)
+	}
+
+	t.Setenv("API_TRUSTED_PROXY_CIDRS", " 10.0.0.0/8, fd00::/8 ,")
+	got := Load().TrustedProxyCIDRs
+	want := []string{"10.0.0.0/8", "fd00::/8"}
+	if !slices.Equal(got, want) {
+		t.Errorf("TrustedProxyCIDRs = %v, want %v", got, want)
 	}
 }

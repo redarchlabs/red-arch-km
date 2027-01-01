@@ -8,6 +8,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Security — The Go API services no longer trust client-supplied IP headers
+
+`api-go` and `brain-api-go` used chi's `RealIP` middleware, which chi v5.3.0
+deprecated as spoofable (GHSA-3fxj-6jh8-hvhx, GHSA-rjr7-jggh-pgcp,
+GHSA-9g5q-2w5x-hmxf): it overwrote `r.RemoteAddr` with `True-Client-IP`, `X-Real-IP`
+or the leftmost `X-Forwarded-For` entry from any caller, so a client could put any IP
+it liked in the access log. Both services now resolve the client IP with chi's
+`ClientIPFromXFF` (read it with `middleware.GetClientIP`; the request logger does),
+which believes `X-Forwarded-For` only when the TCP peer is a listed proxy and never
+reads `True-Client-IP` or `X-Real-IP`. `r.RemoteAddr` is no longer modified.
+
+- New `API_TRUSTED_PROXY_CIDRS` / `BRAIN_API_TRUSTED_PROXY_CIDRS` (comma-separated
+  CIDRs). Empty, the default, trusts no proxy and logs the TCP peer. An invalid CIDR
+  stops the service at startup.
+- chi is upgraded to v5.5.0 in every Go module; the trusted-peer check in
+  `ClientIPFromXFF` is missing from v5.3.0.
+- The access log's `from` field is now the bare client IP (`203.0.113.7`), not
+  `host:port`. When no client IP resolves (a trusted proxy sent no usable
+  `X-Forwarded-For`), it falls back to the proxy's `host:port`.
+
 ### Added — Agents can search documents for exact words and read whole documents
 
 Retrieval was dense-only: an agent got the few passages that ranked closest to a

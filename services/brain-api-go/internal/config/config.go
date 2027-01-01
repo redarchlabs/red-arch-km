@@ -12,6 +12,11 @@ type Config struct {
 	// Server settings
 	Port int
 
+	// TrustedProxyCIDRs lists the reverse proxies whose X-Forwarded-For is
+	// believed when resolving the client IP. Empty = trust none; the TCP
+	// peer is the client. Comma-separated (BRAIN_API_TRUSTED_PROXY_CIDRS).
+	TrustedProxyCIDRs []string
+
 	// Qdrant vector store
 	QdrantURL              string
 	QdrantAPIKey           string
@@ -43,7 +48,8 @@ func Load() Config {
 	return Config{
 		BaseConfig: base,
 
-		Port: config.GetEnvInt("BRAIN_API_PORT", 8020),
+		Port:              config.GetEnvInt("BRAIN_API_PORT", 8020),
+		TrustedProxyCIDRs: config.GetEnvStringSlice("BRAIN_API_TRUSTED_PROXY_CIDRS", nil),
 
 		QdrantURL:             config.GetEnv("QDRANT_URL", "http://localhost:6333"),
 		QdrantAPIKey:          config.GetEnv("QDRANT_API_KEY", ""),

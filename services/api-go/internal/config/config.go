@@ -15,6 +15,11 @@ type Config struct {
 	CORSOrigins     []string
 	RateLimitPerMin int
 
+	// TrustedProxyCIDRs lists the reverse proxies whose X-Forwarded-For is
+	// believed when resolving the client IP. Empty = trust none; the TCP
+	// peer is the client. Comma-separated (API_TRUSTED_PROXY_CIDRS).
+	TrustedProxyCIDRs []string
+
 	// Database
 	DatabaseURL string
 
@@ -54,6 +59,8 @@ func Load() Config {
 		SecretKey:       config.GetEnv("API_SECRET_KEY", ""),
 		CORSOrigins:     config.GetEnvStringSlice("API_CORS_ORIGINS", []string{"http://localhost:3000"}),
 		RateLimitPerMin: config.GetEnvInt("API_RATE_LIMIT_PER_MINUTE", 60),
+
+		TrustedProxyCIDRs: config.GetEnvStringSlice("API_TRUSTED_PROXY_CIDRS", nil),
 
 		DatabaseURL: config.GetEnv("DATABASE_URL", ""),
 		RedisURL:    config.GetEnv("REDIS_URL", "redis://localhost:6379/0"),
